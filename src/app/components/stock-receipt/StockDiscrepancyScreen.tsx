@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Check, Clock } from "lucide-react";
+import { Clock, X } from "lucide-react";
 import IconsInfo from "../../../imports/IconsInfo";
 import { AppHeader } from "./AppHeader";
 import { type BednetUnit, convertBednetValue, BEDNETS_PER_BALE } from "./BednetUnitSelector";
 import { DiscrepancyTag } from "./DiscrepancyTag";
+import { ResourceMultiSelect } from "./ResourceMultiSelect";
 import { ReasonBreakdown, reasonsValid, type ReasonQuantities } from "./ReasonBreakdown";
 
 type StockDiscrepancyScreenProps = {
@@ -122,7 +123,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-type Step = "transaction" | "resource" | "details";
+type Step = "transaction" | "details";
 
 export function StockDiscrepancyScreen({ onBack, onSubmit }: StockDiscrepancyScreenProps) {
   const [step, setStep] = useState<Step>("transaction");
@@ -156,13 +157,9 @@ export function StockDiscrepancyScreen({ onBack, onSubmit }: StockDiscrepancyScr
     setActualMap({});
     setReasons({});
     setComments({});
-    if (t.resources.length === 1) {
-      setSelected([t.resources[0]]);
-      setStep("details");
-    } else {
-      setSelected([]);
-      setStep("resource");
-    }
+    // Same form as Record Stock Issue: pick resource(s) from a dropdown on the form itself.
+    setSelected(t.resources.length === 1 ? [t.resources[0]] : []);
+    setStep("details");
   };
 
   const toggleResource = (r: string) => {
@@ -275,66 +272,71 @@ export function StockDiscrepancyScreen({ onBack, onSubmit }: StockDiscrepancyScr
     );
   }
 
-  // ---- Step 2: Select Resource(s) — multi-select ----
-  if (step === "resource" && transaction) {
-    return (
-      <div className="flex flex-col h-full bg-[#eee]">
-        <AppHeader title="Select Resource" onBack={() => setStep("transaction")} />
-        <div className="flex-1 overflow-y-auto px-[16px] pt-[8px] pb-[24px]">
-          <div className="bg-white rounded-[8px] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.16)] p-[16px] flex flex-col gap-[8px]">
-            <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 700, fontSize: "18px", color: "#0b0c0c" }}>
-              Select the resource(s) with discrepancy
-            </span>
-            <div className="flex flex-col">
-              {transaction.resources.map((r) => {
-                const checked = selected.includes(r);
-                return (
-                  <button
-                    key={r}
-                    type="button"
-                    onClick={() => toggleResource(r)}
-                    aria-pressed={checked}
-                    className="flex items-center gap-[12px] py-[12px] border-b border-[#eeeeee] text-left"
-                  >
-                    <span
-                      className="size-[20px] shrink-0 rounded-[4px] border flex items-center justify-center"
-                      style={{
-                        borderColor: checked ? "#c84c0e" : "#787878",
-                        borderWidth: checked ? 2 : 1,
-                        background: checked ? "#c84c0e" : "#ffffff",
-                      }}
-                    >
-                      {checked && <Check className="size-[14px] text-white" strokeWidth={3} />}
-                    </span>
-                    <span style={{ fontFamily: "Roboto, sans-serif", fontSize: "16px", color: "#0b0c0c" }}>{r}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-        <PrimaryButton label="Continue" disabled={selected.length === 0} onClick={() => setStep("details")} />
-      </div>
-    );
-  }
-
-  // ---- Step 3: Report Stock Discrepancy — one card per selected resource ----
+  // ---- Step 2: Report Stock Discrepancy — same layout as Record Stock Issue ----
   return (
     <div className="flex flex-col h-full bg-[#eee]">
       <AppHeader
         title="Report Stock Discrepancy"
-        onBack={() => setStep(transaction && transaction.resources.length > 1 ? "resource" : "transaction")}
+        onBack={() => setStep("transaction")}
       />
-      <div className="flex-1 overflow-y-auto px-[16px] pt-[8px] pb-[24px] flex flex-col gap-[16px]">
+      <div className="flex-1 overflow-y-auto px-[16px] pt-[8px] pb-[24px]">
+        <div className="bg-white rounded-[8px] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.16)] p-[16px] flex flex-col gap-[16px]">
+          <SectionHeading>Stock Discrepancy Details</SectionHeading>
+
+          {/* Transaction and sender — auto-filled, read-only */}
+          {(
+            [
+              ["Transaction ID", transaction?.id ?? ""],
+              ["Issued From", transaction?.receivedFrom ?? ""],
+            ] as const
+          ).map(([lbl, val]) => (
+            <label key={lbl} className="flex flex-col gap-[4px]">
+              <span style={labelStyle}>{lbl}</span>
+              <input
+                type="text"
+                value={val}
+                readOnly
+                aria-readonly="true"
+                tabIndex={-1}
+                className="border border-[#d6d5d4] bg-[#f2f2f2] rounded-[2px] px-[10px] py-[8px] outline-none cursor-not-allowed"
+                style={inputStyle}
+              />
+            </label>
+          ))}
+
+          {/* Resource — multi-select dropdown */}
+          <div className="flex flex-col gap-[4px]">
+            <span style={labelStyle}>
+              Resource(s)<Required />
+            </span>
+            <ResourceMultiSelect
+              options={transaction?.resources ?? []}
+              selected={selected}
+              onToggle={toggleResource}
+            />
+          </div>
+
         {selected.map((r) => {
           const unitLabel = unitLabelFor(r);
           const diff = diffFor(r);
           return (
             <div
               key={r}
-              className="bg-white rounded-[8px] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.16)] p-[16px] flex flex-col gap-[16px]"
+              className="bg-white border border-[#d6d5d4] rounded-[8px] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.16)] p-[16px] flex flex-col gap-[16px]"
             >
-              <SectionHeading>{r}</SectionHeading>
+              <div className="flex items-center justify-between gap-[8px]">
+                <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 700, fontSize: "16px", color: "#0b4b66" }}>
+                  {r}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => toggleResource(r)}
+                  aria-label={`Remove ${r}`}
+                  className="flex items-center justify-center size-[24px] rounded-full hover:bg-[#e5e5e5]"
+                >
+                  <X className="size-[18px] text-[#505a5f]" strokeWidth={2} />
+                </button>
+              </div>
 
               {/* Expected Quantity — auto-filled from the system record, read-only */}
               <label className="flex flex-col gap-[4px]">
@@ -416,6 +418,7 @@ export function StockDiscrepancyScreen({ onBack, onSubmit }: StockDiscrepancyScr
             </div>
           );
         })}
+        </div>
       </div>
 
       <PrimaryButton label="Submit" disabled={!detailsValid} onClick={onSubmit} />

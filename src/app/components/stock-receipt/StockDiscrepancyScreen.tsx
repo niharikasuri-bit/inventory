@@ -135,6 +135,7 @@ export function StockDiscrepancyScreen({ onBack, onSubmit }: StockDiscrepancyScr
   const [units, setUnits] = useState<Record<string, BednetUnit>>({});
   const [actualMap, setActualMap] = useState<Record<string, string>>({});
   const [reasons, setReasons] = useState<Record<string, DiscrepancyReason | "">>({});
+  const [comments, setComments] = useState<Record<string, string>>({});
 
   const transaction = TRANSACTIONS.find((t) => t.id === txnId) ?? null;
 
@@ -156,6 +157,7 @@ export function StockDiscrepancyScreen({ onBack, onSubmit }: StockDiscrepancyScr
     setUnits({});
     setActualMap({});
     setReasons({});
+    setComments({});
     if (t.resources.length === 1) {
       setSelected([t.resources[0]]);
       setStep("details");
@@ -191,7 +193,7 @@ export function StockDiscrepancyScreen({ onBack, onSubmit }: StockDiscrepancyScr
 
   const resourceValid = (r: string) => {
     const act = actualMap[r]?.trim() === "" || actualMap[r] == null ? null : Number(actualMap[r]);
-    return act != null && Number.isFinite(act) && act >= 0 && !equalsExpected(r) && !!reasons[r];
+    return act != null && Number.isFinite(act) && act >= 0 && !equalsExpected(r) && (act > expectedFor(r) || !!reasons[r]);
   };
 
   const detailsValid = selected.length > 0 && selected.every(resourceValid);
@@ -383,7 +385,8 @@ export function StockDiscrepancyScreen({ onBack, onSubmit }: StockDiscrepancyScr
                 )}
               </label>
 
-              {/* Reason for Discrepancy */}
+              {/* Less received than expected: ask why (required) */}
+              {diff != null && diff < 0 && (
               <label className="flex flex-col gap-[4px]">
                 <span style={labelStyle}>
                   Reason for Discrepancy<Required />
@@ -402,6 +405,23 @@ export function StockDiscrepancyScreen({ onBack, onSubmit }: StockDiscrepancyScr
                   ))}
                 </select>
               </label>
+              )}
+
+              {/* More received than expected: comment instead */}
+              {diff != null && diff > 0 && (
+                <label className="flex flex-col gap-[4px]">
+                  <span style={labelStyle}>
+                    Comment <span style={{ color: "#505a5f", fontWeight: 400 }}>(optional)</span>
+                  </span>
+                  <textarea
+                    rows={2}
+                    value={comments[r] ?? ""}
+                    onChange={(e) => setComments((p) => ({ ...p, [r]: e.target.value }))}
+                    className={`${inputClass} resize-none`}
+                    style={inputStyle}
+                  />
+                </label>
+              )}
 
               {/* Discrepancy — auto-calculated, shown with the shared tag */}
               {diff != null && diff !== 0 && <DiscrepancyTag diff={diff} unit={unitLabel} />}

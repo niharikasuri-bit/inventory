@@ -122,7 +122,8 @@ export function ReportDiscrepancyScreen({
           {/* Difference tag */}
           {diff != null && diff !== 0 && <DiscrepancyTag diff={diff} unit={resource.name} />}
 
-          {/* Reason for Discrepancy — required */}
+          {/* Less received than expected: ask why (required) */}
+          {diff != null && diff < 0 && (
           <label className="flex flex-col gap-[4px]">
             <span style={{ fontFamily: "Roboto, sans-serif", fontSize: "16px", color: "#0b0c0c" }}>
               Reason for Discrepancy
@@ -141,8 +142,10 @@ export function ReportDiscrepancyScreen({
               ))}
             </select>
           </label>
+          )}
 
-          {/* Comment (optional) */}
+          {/* More received than expected: comment instead */}
+          {diff != null && diff > 0 && (
           <label className="flex flex-col gap-[4px]">
             <span style={{ fontFamily: "Roboto, sans-serif", fontSize: "16px", color: "#0b0c0c" }}>
               Comment <span style={{ color: "#505a5f" }}>(optional)</span>
@@ -155,6 +158,7 @@ export function ReportDiscrepancyScreen({
               style={{ fontFamily: "Roboto, sans-serif", fontSize: "16px", color: "#0b0c0c" }}
             />
           </label>
+          )}
 
           {/* Scan QR code */}
           <button
@@ -173,7 +177,7 @@ export function ReportDiscrepancyScreen({
       <div className="shrink-0 bg-white p-[16px]">
         <button
           type="button"
-          disabled={diff === 0 || reason === ""}
+          disabled={diff === 0 || (diff != null && diff < 0 && reason === "")}
           onClick={handleSubmit}
           className="w-full flex items-center justify-center px-[24px] py-[8px] capitalize rounded-[4px]"
           style={{
@@ -182,7 +186,7 @@ export function ReportDiscrepancyScreen({
             fontSize: "19px",
             lineHeight: "24px",
             color: "#ffffff",
-            background: diff === 0 || reason === "" ? "#d6a48c" : "#c84c0e",
+            background: diff === 0 || (diff != null && diff < 0 && reason === "") ? "#d6a48c" : "#c84c0e",
           }}
         >
           Submit

@@ -245,7 +245,6 @@ function Frame2() {
       <Group4 />
       <Group5 />
       <Group6 />
-      <Group7 />
     </div>
   );
 }

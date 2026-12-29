@@ -157,9 +157,7 @@ export default function App() {
             }}
             onRecordIssue={() => setView("issue")}
             onRecordReturn={() => setView("return")}
-            onRecordDamaged={() => setView("damaged")}
             onReportDiscrepancy={() => setView("discrepancy")}
-            onRecordAefi={() => setView("aefi")}
           />
         ) : view === "issue" ? (
           <StockIssueScreen onBack={() => setView("manage")} onSubmit={() => showSuccess("issue")} />

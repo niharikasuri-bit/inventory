@@ -66,6 +66,10 @@ const EXPECTED_QUANTITIES: Record<string, number> = {
   "Test Kits": 200,
 };
 
+// Why the quantity differs; asked for every resource with a discrepancy.
+const DISCREPANCY_REASONS = ["Damage in transit", "Damage in storage", "Lost in transit"] as const;
+type DiscrepancyReason = (typeof DISCREPANCY_REASONS)[number];
+
 const labelStyle = { fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "14px", color: "#0b0c0c" };
 const inputClass =
   "bg-white border border-[#505a5f] rounded-[2px] px-[10px] py-[8px] outline-none focus:border-[#0b4b66]";
@@ -130,6 +134,7 @@ export function StockDiscrepancyScreen({ onBack, onSubmit }: StockDiscrepancyScr
   // Per-resource details.
   const [units, setUnits] = useState<Record<string, BednetUnit>>({});
   const [actualMap, setActualMap] = useState<Record<string, string>>({});
+  const [reasons, setReasons] = useState<Record<string, DiscrepancyReason | "">>({});
 
   const transaction = TRANSACTIONS.find((t) => t.id === txnId) ?? null;
 
@@ -150,6 +155,7 @@ export function StockDiscrepancyScreen({ onBack, onSubmit }: StockDiscrepancyScr
     setTxnId(t.id);
     setUnits({});
     setActualMap({});
+    setReasons({});
     if (t.resources.length === 1) {
       setSelected([t.resources[0]]);
       setStep("details");
@@ -185,7 +191,7 @@ export function StockDiscrepancyScreen({ onBack, onSubmit }: StockDiscrepancyScr
 
   const resourceValid = (r: string) => {
     const act = actualMap[r]?.trim() === "" || actualMap[r] == null ? null : Number(actualMap[r]);
-    return act != null && Number.isFinite(act) && act >= 0 && !equalsExpected(r);
+    return act != null && Number.isFinite(act) && act >= 0 && !equalsExpected(r) && !!reasons[r];
   };
 
   const detailsValid = selected.length > 0 && selected.every(resourceValid);
@@ -375,6 +381,26 @@ export function StockDiscrepancyScreen({ onBack, onSubmit }: StockDiscrepancyScr
                     Enter the quantity that was actually received.
                   </span>
                 )}
+              </label>
+
+              {/* Reason for Discrepancy */}
+              <label className="flex flex-col gap-[4px]">
+                <span style={labelStyle}>
+                  Reason for Discrepancy<Required />
+                </span>
+                <select
+                  value={reasons[r] ?? ""}
+                  onChange={(e) => setReasons((p) => ({ ...p, [r]: e.target.value as DiscrepancyReason }))}
+                  className={inputClass}
+                  style={inputStyle}
+                >
+                  <option value="">Select reason</option>
+                  {DISCREPANCY_REASONS.map((x) => (
+                    <option key={x} value={x}>
+                      {x}
+                    </option>
+                  ))}
+                </select>
               </label>
 
               {/* Discrepancy — auto-calculated, shown with the shared tag */}

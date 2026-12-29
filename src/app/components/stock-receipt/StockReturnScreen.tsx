@@ -14,7 +14,7 @@ type StockReturnScreenProps = {
   onSubmit: () => void;
 };
 
-// Sources the stock can be returned from.
+// Places the stock can be returned from.
 const SOURCES = [
   "Ondo State Facility",
   "Lagos Central Warehouse",
@@ -24,7 +24,7 @@ const SOURCES = [
 
 const RESOURCES = ["Bednets", "Mosquito Nets", "Insecticide Bottles", "Test Kits"];
 
-// The user's current location — stock is always returned from here (read-only).
+// The user's current location — stock is always returned to here (read-only).
 const CURRENT_LOCATION = "Ondo State Facility";
 
 const TRANSPORT_TYPES = ["Truck", "Van", "Motorcycle", "Cycle", "Boat", "Other"];
@@ -118,9 +118,9 @@ function PrimaryButton({ label, disabled, onClick }: { label: string; disabled?:
 export function StockReturnScreen({ onBack, onSubmit }: StockReturnScreenProps) {
   const [step, setStep] = useState<"details" | "shipment">("details");
 
-  // Returned From is auto-filled and read-only.
-  const returnedFrom = CURRENT_LOCATION;
-  const [returnedTo, setReturnedTo] = useState("");
+  // Returned To is auto-filled and read-only.
+  const returnedTo = CURRENT_LOCATION;
+  const [returnedFrom, setReturnedFrom] = useState("");
   // Multi-select resources with per-resource unit and quantity.
   const [selected, setSelected] = useState<string[]>([]);
   const [units, setUnits] = useState<Record<string, BednetUnit>>({});
@@ -158,8 +158,6 @@ export function StockReturnScreen({ onBack, onSubmit }: StockReturnScreenProps) 
       delete next[name];
       return next;
     });
-    setReturnedTo("");
-    setVehicle("");
   };
 
   // Switch unit and convert the entered quantity so it stays equivalent.
@@ -171,23 +169,22 @@ export function StockReturnScreen({ onBack, onSubmit }: StockReturnScreenProps) 
 
   const changeQuantity = (name: string, v: string) => {
     setQuantities((q) => ({ ...q, [name]: v }));
-    setReturnedTo("");
-    setVehicle("");
   };
 
-  const changeReturnedTo = (v: string) => {
-    setReturnedTo(v);
+  const changeReturnedFrom = (v: string) => {
+    setReturnedFrom(v);
     setVehicle("");
   };
 
   // Field-level enablement (top-to-bottom progressive disclosure).
-  const resourceEnabled = returnedFrom !== "";
+  const resourceEnabled = returnedTo !== "";
   const allQtyFilled = selected.length > 0 && selected.every(qtyValid);
-  const returnedToEnabled = resourceEnabled && allQtyFilled;
-  const vehicleEnabled = returnedToEnabled && returnedTo !== "";
+  // Returned From can be picked at any time; Submit still checks every field.
+  const returnedFromEnabled = true;
+  const vehicleEnabled = returnedFrom !== "";
 
   const detailsValid =
-    returnedFrom !== "" && selected.length > 0 && selected.every(qtyValid) && returnedTo !== "" && vehicle !== "";
+    returnedTo !== "" && selected.length > 0 && selected.every(qtyValid) && returnedFrom !== "" && vehicle !== "";
 
   const shipmentValid = waybill.trim() !== "" && transportType !== "";
 
@@ -296,18 +293,39 @@ export function StockReturnScreen({ onBack, onSubmit }: StockReturnScreenProps) 
         <div className="bg-white rounded-[8px] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.16)] p-[16px] flex flex-col gap-[16px]">
           <SectionHeading>Stock Return Details</SectionHeading>
 
-          {/* Returned From — auto-filled from the current location, read-only */}
+          {/* Returned To — auto-filled from the current location, read-only */}
           <label className="flex flex-col gap-[4px]">
-            <span style={labelStyle}>Returned From</span>
+            <span style={labelStyle}>Returned To</span>
             <input
               type="text"
-              value={returnedFrom}
+              value={returnedTo}
               readOnly
               aria-readonly="true"
               tabIndex={-1}
               className="border border-[#d6d5d4] bg-[#f2f2f2] rounded-[2px] px-[10px] py-[8px] outline-none cursor-not-allowed"
               style={inputStyle}
             />
+          </label>
+
+          {/* Returned From */}
+          <label className="flex flex-col gap-[4px]">
+            <span style={{ ...labelStyle, color: returnedFromEnabled ? "#0b0c0c" : "#787878" }}>
+              Returned From<Required />
+            </span>
+            <select
+              value={returnedFrom}
+              onChange={(e) => changeReturnedFrom(e.target.value)}
+              disabled={!returnedFromEnabled}
+              className={fieldClass(returnedFromEnabled)}
+              style={inputStyle}
+            >
+              <option value="">Select source</option>
+              {SOURCES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
           </label>
 
           {/* Resource — multi-select dropdown */}
@@ -366,27 +384,6 @@ export function StockReturnScreen({ onBack, onSubmit }: StockReturnScreenProps) 
               </div>
             );
           })}
-
-          {/* Returned To */}
-          <label className="flex flex-col gap-[4px]">
-            <span style={{ ...labelStyle, color: returnedToEnabled ? "#0b0c0c" : "#787878" }}>
-              Returned To<Required />
-            </span>
-            <select
-              value={returnedTo}
-              onChange={(e) => changeReturnedTo(e.target.value)}
-              disabled={!returnedToEnabled}
-              className={fieldClass(returnedToEnabled)}
-              style={inputStyle}
-            >
-              <option value="">Select destination</option>
-              {SOURCES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </label>
 
           {/* Was a vehicle involved? — radio buttons */}
           <div className="flex flex-col gap-[4px]">

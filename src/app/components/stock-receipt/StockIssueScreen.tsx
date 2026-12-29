@@ -169,15 +169,11 @@ export function StockIssueScreen({ onBack, onSubmit }: StockIssueScreenProps) {
       delete next[name];
       return next;
     });
-    setIssuedTo("");
-    setVehicle("");
   };
 
   const changeQuantity = (name: string, v: string) => {
     setQuantities((q) => ({ ...q, [name]: v }));
     // Any change to quantities invalidates downstream selections.
-    setIssuedTo("");
-    setVehicle("");
   };
 
   const changeIssuedTo = (v: string) => {
@@ -188,8 +184,9 @@ export function StockIssueScreen({ onBack, onSubmit }: StockIssueScreenProps) {
   // Field-level enablement (top-to-bottom progressive disclosure).
   const resourceEnabled = issuedFrom !== "";
   const allQtyFilled = selected.length > 0 && selected.every(qtyValid);
-  const issuedToEnabled = resourceEnabled && allQtyFilled;
-  const vehicleEnabled = issuedToEnabled && issuedTo !== "";
+  // Issued To can be picked at any time; Submit still checks every field.
+  const issuedToEnabled = true;
+  const vehicleEnabled = issuedTo !== "";
 
   const detailsValid =
     issuedFrom !== "" &&

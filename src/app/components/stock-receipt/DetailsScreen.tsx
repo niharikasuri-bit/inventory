@@ -57,7 +57,8 @@ export function DetailsScreen({
 
   return (
     <div className="flex flex-col h-full bg-[#eee]">
-      <AppHeader title="Stock Receipt" onBack={onBack} />
+      {/* Title matches the card button that opened it: "Receive Stock" or "View Receipt" */}
+      <AppHeader title={wasPending ? "Receive Stock" : "View Receipt"} onBack={onBack} />
 
       <div className="flex-1 overflow-y-auto px-[16px] pt-[8px] pb-[24px]">
         <div className="flex flex-col gap-[16px]">

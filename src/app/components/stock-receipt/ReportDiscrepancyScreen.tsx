@@ -4,10 +4,8 @@ import IconsInfo from "../../../imports/IconsInfo";
 import type { Transaction, Resource } from "./data";
 import { AppHeader } from "./AppHeader";
 import { DiscrepancyTag } from "./DiscrepancyTag";
+import { ReasonBreakdown, reasonsValid, type ReasonQuantities } from "./ReasonBreakdown";
 import { type BednetUnit, isBednetsResource, toBednetsBase } from "./BednetUnitSelector";
-
-// Why the quantity differs (same options as Report Stock Discrepancy).
-const DISCREPANCY_REASONS = ["Damage in transit", "Damage in storage", "Lost in transit"] as const;
 
 export type ResourceUpdate = { expected: number; received: number };
 
@@ -31,7 +29,7 @@ export function ReportDiscrepancyScreen({
   // Expected is auto-filled from the selected resource and read-only.
   const expected = String(resource.quantity);
   const [received, setReceived] = useState("");
-  const [reason, setReason] = useState("");
+  const [reasons, setReasons] = useState<ReasonQuantities>({});
   const [comment, setComment] = useState("");
   const [scanned, setScanned] = useState(false);
 
@@ -122,26 +120,15 @@ export function ReportDiscrepancyScreen({
           {/* Difference tag */}
           {diff != null && diff !== 0 && <DiscrepancyTag diff={diff} unit={resource.name} />}
 
-          {/* Less received than expected: ask why (required) */}
+          {/* Less received than expected: tick one or more reasons, with a quantity for each */}
           {diff != null && diff < 0 && (
-          <label className="flex flex-col gap-[4px]">
-            <span style={{ fontFamily: "Roboto, sans-serif", fontSize: "16px", color: "#0b0c0c" }}>
-              Reason for Discrepancy
-            </span>
-            <select
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              className="bg-white border border-[#505a5f] rounded-[2px] px-[8px] py-[6px] outline-none focus:border-[#0b4b66]"
-              style={{ fontFamily: "Roboto, sans-serif", fontSize: "16px", color: "#0b0c0c" }}
-            >
-              <option value="">Select reason</option>
-              {DISCREPANCY_REASONS.map((x) => (
-                <option key={x} value={x}>
-                  {x}
-                </option>
-              ))}
-            </select>
-          </label>
+            <ReasonBreakdown
+              shortfall={-diff}
+              unit={resource.name}
+              value={reasons}
+              onChange={setReasons}
+              labelStyle={{ fontFamily: "Roboto, sans-serif", fontSize: "16px", color: "#0b0c0c" }}
+            />
           )}
 
           {/* More received than expected: comment instead */}
@@ -177,7 +164,7 @@ export function ReportDiscrepancyScreen({
       <div className="shrink-0 bg-white p-[16px]">
         <button
           type="button"
-          disabled={diff === 0 || (diff != null && diff < 0 && reason === "")}
+          disabled={diff === 0 || (diff != null && diff < 0 && !reasonsValid(reasons, -diff))}
           onClick={handleSubmit}
           className="w-full flex items-center justify-center px-[24px] py-[8px] capitalize rounded-[4px]"
           style={{
@@ -186,7 +173,7 @@ export function ReportDiscrepancyScreen({
             fontSize: "19px",
             lineHeight: "24px",
             color: "#ffffff",
-            background: diff === 0 || (diff != null && diff < 0 && reason === "") ? "#d6a48c" : "#c84c0e",
+            background: diff === 0 || (diff != null && diff < 0 && !reasonsValid(reasons, -diff)) ? "#d6a48c" : "#c84c0e",
           }}
         >
           Submit

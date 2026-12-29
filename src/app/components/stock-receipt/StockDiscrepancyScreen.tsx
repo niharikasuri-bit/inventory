@@ -4,6 +4,7 @@ import IconsInfo from "../../../imports/IconsInfo";
 import { AppHeader } from "./AppHeader";
 import { type BednetUnit, convertBednetValue, BEDNETS_PER_BALE } from "./BednetUnitSelector";
 import { DiscrepancyTag } from "./DiscrepancyTag";
+import { ReasonBreakdown, reasonsValid, type ReasonQuantities } from "./ReasonBreakdown";
 
 type StockDiscrepancyScreenProps = {
   onBack: () => void;
@@ -66,9 +67,6 @@ const EXPECTED_QUANTITIES: Record<string, number> = {
   "Test Kits": 200,
 };
 
-// Why the quantity differs; asked for every resource with a discrepancy.
-const DISCREPANCY_REASONS = ["Damage in transit", "Damage in storage", "Lost in transit"] as const;
-type DiscrepancyReason = (typeof DISCREPANCY_REASONS)[number];
 
 const labelStyle = { fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "14px", color: "#0b0c0c" };
 const inputClass =
@@ -134,7 +132,7 @@ export function StockDiscrepancyScreen({ onBack, onSubmit }: StockDiscrepancyScr
   // Per-resource details.
   const [units, setUnits] = useState<Record<string, BednetUnit>>({});
   const [actualMap, setActualMap] = useState<Record<string, string>>({});
-  const [reasons, setReasons] = useState<Record<string, DiscrepancyReason | "">>({});
+  const [reasons, setReasons] = useState<Record<string, ReasonQuantities>>({});
   const [comments, setComments] = useState<Record<string, string>>({});
 
   const transaction = TRANSACTIONS.find((t) => t.id === txnId) ?? null;
@@ -193,7 +191,7 @@ export function StockDiscrepancyScreen({ onBack, onSubmit }: StockDiscrepancyScr
 
   const resourceValid = (r: string) => {
     const act = actualMap[r]?.trim() === "" || actualMap[r] == null ? null : Number(actualMap[r]);
-    return act != null && Number.isFinite(act) && act >= 0 && !equalsExpected(r) && (act > expectedFor(r) || !!reasons[r]);
+    return act != null && Number.isFinite(act) && act >= 0 && !equalsExpected(r) && (act > expectedFor(r) || reasonsValid(reasons[r] ?? {}, expectedFor(r) - act));
   };
 
   const detailsValid = selected.length > 0 && selected.every(resourceValid);
@@ -385,26 +383,16 @@ export function StockDiscrepancyScreen({ onBack, onSubmit }: StockDiscrepancyScr
                 )}
               </label>
 
-              {/* Less received than expected: ask why (required) */}
+              {/* Less received than expected: tick one or more reasons, with a quantity for each */}
               {diff != null && diff < 0 && (
-              <label className="flex flex-col gap-[4px]">
-                <span style={labelStyle}>
-                  Reason for Discrepancy<Required />
-                </span>
-                <select
-                  value={reasons[r] ?? ""}
-                  onChange={(e) => setReasons((p) => ({ ...p, [r]: e.target.value as DiscrepancyReason }))}
-                  className={inputClass}
-                  style={inputStyle}
-                >
-                  <option value="">Select reason</option>
-                  {DISCREPANCY_REASONS.map((x) => (
-                    <option key={x} value={x}>
-                      {x}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                <ReasonBreakdown
+                  shortfall={-diff}
+                  unit={unitLabel}
+                  value={reasons[r] ?? {}}
+                  onChange={(v) => setReasons((p) => ({ ...p, [r]: v }))}
+                  labelStyle={labelStyle}
+                  required
+                />
               )}
 
               {/* More received than expected: comment instead */}

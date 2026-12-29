@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { ResourceMultiSelect } from "./ResourceMultiSelect";
 
 // Why less stock arrived than expected. Several reasons can apply, each with its own quantity.
 export const DISCREPANCY_REASONS = ["Damage in transit", "Damage in storage", "Lost in transit"] as const;
@@ -47,46 +48,37 @@ export function ReasonBreakdown({ shortfall, unit, value, onChange, labelStyle, 
         Reason for Discrepancy{required && <span style={{ color: "#b91900" }}> *</span>}
       </legend>
       <span style={{ ...text, fontSize: "12px", color: "#505a5f" }}>
-        Select all that apply and enter the quantity for each.
+        Select all that apply, then enter the quantity for each.
       </span>
 
-      <div className="flex flex-col">
-        {DISCREPANCY_REASONS.map((r) => {
-          const on = r in value;
-          const q = value[r] ?? "";
-          return (
-            <div key={r} className="flex flex-col">
-              <label className="flex items-center gap-[12px] py-[10px] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={on}
-                  onChange={() => toggle(r)}
-                  className="size-[20px] shrink-0 cursor-pointer"
-                  style={{ accentColor: "#c84c0e" }}
-                />
-                <span style={{ ...text, fontSize: "16px", color: "#0b0c0c" }}>{r}</span>
-              </label>
-              {on && (
-                <label className="flex flex-col gap-[4px] bg-[#f5f5f5] rounded-[4px] p-[12px] mb-[8px] ml-[32px]">
-                  <span style={{ ...text, fontWeight: 500, fontSize: "14px", color: "#0b0c0c" }}>
-                    Quantity ({unit})<span style={{ color: "#b91900" }}> *</span>
-                  </span>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    value={q}
-                    onChange={(e) => onChange({ ...value, [r]: e.target.value })}
-                    placeholder="0"
-                    className={`bg-white border rounded-[2px] px-[10px] py-[8px] outline-none focus:border-[#0b4b66] ${mismatch ? "border-[#b91900]" : "border-[#505a5f]"}`}
-                    style={inputStyle}
-                  />
-                </label>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      {/* Multi-select dropdown (same as Resource(s)) */}
+      <ResourceMultiSelect
+        options={[...DISCREPANCY_REASONS]}
+        selected={DISCREPANCY_REASONS.filter((r) => r in value)}
+        onToggle={(r) => toggle(r as DiscrepancyReason)}
+        placeholder="Select reason(s)"
+      />
+
+      {/* One quantity under each selected reason */}
+      {DISCREPANCY_REASONS.filter((r) => r in value).map((r) => (
+        <label key={r} className="flex flex-col gap-[4px] bg-[#f5f5f5] rounded-[4px] p-[12px] mt-[4px]">
+          <span style={{ ...text, fontWeight: 700, fontSize: "14px", color: "#0b4b66" }}>{r}</span>
+          <span style={{ ...text, fontWeight: 500, fontSize: "14px", color: "#0b0c0c" }}>
+            Quantity ({unit})<span style={{ color: "#b91900" }}> *</span>
+          </span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            value={value[r] ?? ""}
+            onChange={(e) => onChange({ ...value, [r]: e.target.value })}
+            placeholder="0"
+            aria-label={`${r} quantity (${unit})`}
+            className={`bg-white border rounded-[2px] px-[10px] py-[8px] outline-none focus:border-[#0b4b66] ${mismatch ? "border-[#b91900]" : "border-[#505a5f]"}`}
+            style={inputStyle}
+          />
+        </label>
+      ))}
 
       {anyTicked && (
         <span role="status" style={{ ...text, fontSize: "12px", color: mismatch ? "#b91900" : "#505a5f" }}>
